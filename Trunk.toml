@@ -1,0 +1,3 @@
+# .direnvで地獄になるので絞る
+[watch]
+watch = ["src", "index.html", "Cargo.toml", "Cargo.lock"]

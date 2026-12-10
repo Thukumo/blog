@@ -46,7 +46,7 @@
         packages = with pkgs; [
           rustToolchain
           trunk
-          leptosfmt
+          cargo-leptos
         ];
       };
       formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt-tree;

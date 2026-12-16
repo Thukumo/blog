@@ -57,27 +57,32 @@ fn App() -> impl IntoView {
         RouterProps::builder()
             .children(ToChildren::to_children(|| {
                 (
+                    // TODO 背景色を#e6e6faにしたい
                     head().child(
                         meta()
                             .name("viewport")
                             .content("width=device-width, initial-scale=1.0"),
                     ),
                     header().child(
-                        a().href("/").child((
-                            // TODO 画像のサイズ
-                            img()
-                                .src(format!(
-                                    "data:image/png;base64,{}",
-                                    BASE64_STANDARD.encode(include_bytes!("../placeholder_me.png"))
-                                ))
-                                .alt("つくものアイコン"),
-                            "つくものブログ",
-                        )),
+                        span().style(("background-color", "#b0c4ec")).child(
+                            a().href("/").child((
+                                // TODO 画像のサイズ
+                                img()
+                                    .src(format!(
+                                        "data:image/png;base64,{}",
+                                        BASE64_STANDARD
+                                            .encode(include_bytes!("../placeholder_me.png"))
+                                    ))
+                                    .alt("つくものアイコン")
+                                    .width("20px"),
+                                "つくものブログ",
+                            )),
+                        ),
                     ),
                     Routes(
                         RoutesProps::builder()
                             .fallback(|| {
-                                errPage(errPageProps::builder().code(404).desc("Not Found").build())
+                                ErrPage(ErrPageProps::builder().code(404).desc("Not Found").build())
                             })
                             .children(ToChildren::to_children(|| {
                                 (
@@ -110,19 +115,20 @@ fn App() -> impl IntoView {
 }
 
 #[component]
-fn blog() -> impl IntoView {
-    let title = RwSignal::new(String::from("test"));
+fn Blog() -> impl IntoView {
+    let title = RwSignal::new(String::from("ここにタイトルを表示"));
     div().child((
         format!("let {} = |_| {{", title.get()),
         div()
             .style(("margin-left", "1em"))
+            .style(("background-color", "#fffaf0"))
             .child("ここに記事を表示"),
         "};",
     ))
 }
 
 #[component]
-fn errPage<'a>(code: u16, desc: &'a str) -> impl IntoView {
+fn ErrPage<'a>(code: u16, desc: &'a str) -> impl IntoView {
     div().child((
         p().child(format!("{code} {desc}")),
         img()
@@ -131,11 +137,6 @@ fn errPage<'a>(code: u16, desc: &'a str) -> impl IntoView {
             .width("auto")
             .height("auto"),
     ))
-}
-
-#[component]
-fn App1() -> impl IntoView {
-    "pyo"
 }
 
 #[component]

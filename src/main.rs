@@ -1,8 +1,8 @@
-use leptos::{
-    attr::Value,
-    ev::{change, click},
-    html::*,
-    prelude::*,
+use base64::prelude::*;
+use leptos::{ev::click, html::*, prelude::*};
+use leptos_router::{
+    components::{Route, RouteProps, Router, RouterProps, Routes, RoutesProps},
+    path,
 };
 
 fn main() {
@@ -12,56 +12,139 @@ fn main() {
 
 #[component]
 fn App() -> impl IntoView {
-    let count = RwSignal::new(0);
-    let (name, set_name) = signal(String::new());
-    let selected = RwSignal::new(0);
-    (
-        Gomi(GomiProps { count }),
-        input().r#type("text").bind(Value, (name, set_name)),
-        div().child((
-            button()
-                .on(click, move |_| {
-                    window().alert_with_message(&name.get()).unwrap()
-                })
-                .child(("Alert \"", name, "\"")),
-            button()
-                .on(click, move |_| set_name.set("fuga".into()))
-                .child("Hoge"),
-        )),
-        progress().max(20).value(move || count.get()),
-        div().child(
-            select()
-                .on_target(change, move |ev| {
-                    selected.set(ev.target().value().parse().unwrap());
-                })
-                .child(move || {
-                    (1..=count.get())
-                        .map(|x| option().value(x).child(("No. ", x)))
-                        .collect_view()
-                }),
-        ),
-        selected,
-        Option::<i32>::None,
-        p().child((
-            "Double count: ",
-            move || count.get() * 2,
-            br(),
-            ul().child(move || {
-                (1..=count.get())
-                    .map(|x| li().child((x, "^2 = ", x * x)))
-                    .collect_view()
-            }),
-        )),
+    // let count = RwSignal::new(0);
+    // let (name, set_name) = signal(String::new());
+    // let selected = RwSignal::new(0);
+    // (
+    //     Gomi(GomiProps::builder().count(count).s("pyo".into()).build()),
+    //     input().r#type("text").bind(Value, (name, set_name)),
+    //     div().child((
+    //         button()
+    //             .on(click, move |_| {
+    //                 window().alert_with_message(&name.get()).unwrap()
+    //             })
+    //             .child(("Alert \"", name, "\"")),
+    //         button()
+    //             .on(click, move |_| set_name.set("fuga".into()))
+    //             .child("Hoge"),
+    //     )),
+    //     progress().max(20).value(move || count.get()),
+    //     div().child(
+    //         select()
+    //             .on_target(change, move |ev| {
+    //                 selected.set(ev.target().value().parse().unwrap());
+    //             })
+    //             .child(move || {
+    //                 (1..=count.get())
+    //                     .map(|x| option().value(x).child(("No. ", x)))
+    //                     .collect_view()
+    //             }),
+    //     ),
+    //     selected,
+    //     Option::<i32>::None,
+    //     p().child((
+    //         "Double count: ",
+    //         move || count.get() * 2,
+    //         br(),
+    //         ul().child(move || {
+    //             (1..=count.get())
+    //                 .map(|x| li().child((x, "^2 = ", x * x)))
+    //                 .collect_view()
+    //         }),
+    //     )),
+    // )
+    Router(
+        RouterProps::builder()
+            .children(ToChildren::to_children(|| {
+                (
+                    head().child(
+                        meta()
+                            .name("viewport")
+                            .content("width=device-width, initial-scale=1.0"),
+                    ),
+                    header().child(
+                        a().href("/").child((
+                            // TODO 画像のサイズ
+                            img()
+                                .src(format!(
+                                    "data:image/png;base64,{}",
+                                    BASE64_STANDARD.encode(include_bytes!("../placeholder_me.png"))
+                                ))
+                                .alt("つくものアイコン"),
+                            "つくものブログ",
+                        )),
+                    ),
+                    Routes(
+                        RoutesProps::builder()
+                            .fallback(|| {
+                                errPage(errPageProps::builder().code(404).desc("Not Found").build())
+                            })
+                            .children(ToChildren::to_children(|| {
+                                (
+                                    Route(
+                                        RouteProps::builder()
+                                            .path(path!("/"))
+                                            .view(|| p().child("Hello world!"))
+                                            .build(),
+                                    ),
+                                    Route(
+                                        RouteProps::builder()
+                                            .path(path!("/post/*path"))
+                                            .view(Blog)
+                                            .build(),
+                                    ),
+                                    Route(
+                                        RouteProps::builder()
+                                            .path(path!("/posts"))
+                                            .view(|| p().child("記事一覧を表示するかも"))
+                                            .build(),
+                                    ),
+                                )
+                            }))
+                            .build(),
+                    ),
+                )
+            }))
+            .build(),
     )
 }
 
 #[component]
-fn Gomi(count: RwSignal<i32>) -> impl IntoView {
+fn blog() -> impl IntoView {
+    let title = RwSignal::new(String::from("test"));
+    div().child((
+        format!("let {} = |_| {{", title.get()),
+        div()
+            .style(("margin-left", "1em"))
+            .child("ここに記事を表示"),
+        "};",
+    ))
+}
+
+#[component]
+fn errPage<'a>(code: u16, desc: &'a str) -> impl IntoView {
+    div().child((
+        p().child(format!("{code} {desc}")),
+        img()
+            .src(format!("https://http.cat/{code}"))
+            .alt(format!("{code} cat"))
+            .width("auto")
+            .height("auto"),
+    ))
+}
+
+#[component]
+fn App1() -> impl IntoView {
+    "pyo"
+}
+
+#[component]
+fn Gomi(count: RwSignal<i32>, s: String) -> impl IntoView {
     div().child((
         button()
             .on(click, move |_| *count.write() += 1)
             .style(("color", move || (count.get() % 2 == 1).then_some("red")))
-            .child(("Click me: ", count)),
+            .child((s, count)),
         button().on(click, move |_| count.set(0)).child("Reset"),
     ))
 }

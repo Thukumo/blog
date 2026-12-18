@@ -3,9 +3,44 @@ name = "blog"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+crate-type = ["cdylib", "rlib"]
+
 [dependencies]
-base64 = "0.23.1"
-console_error_panic_hook = "0.1.7"
-leptos = { version = "0.8.23", features = ["csr"] }
-leptos_meta = "0.8.7"
+leptos = "0.8.23"
 leptos_router = "0.8.17"
+axum = { version = "0.8.9", optional = true }
+console_error_panic_hook = { version = "0.1.7", optional = true }
+leptos_axum = { version = "0.8.10", optional = true }
+leptos_meta = "0.8.7"
+tokio = { version = "1.54.2", features = ["rt-multi-thread"], optional = true }
+wasm-bindgen = { version = "0.2.130", optional = true }
+base64 = "0.23.1"
+
+[features]
+hydrate = ["leptos/hydrate", "dep:console_error_panic_hook", "dep:wasm-bindgen"]
+ssr = [
+  "dep:axum",
+  "dep:tokio",
+  "dep:leptos_axum",
+  "leptos/ssr",
+  "leptos_meta/ssr",
+  "leptos_router/ssr",
+]
+
+[profile.wasm-release]
+inherits = "release"
+opt-level = 'z'
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[package.metadata.leptos]
+output-name = "blog"
+site-root = "target/site"
+site-pkg-dir = "pkg"
+site-addr = "127.0.0.1:3000"
+reload-port = 3001
+bin-features = ["ssr"]
+lib-features = ["hydrate"]
+lib-profile-release = "wasm-release"

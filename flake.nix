@@ -30,8 +30,7 @@
     in
     {
       packages.${system} = {
-        default = server;
-        image = pkgs.dockerTools.buildImage rec {
+        default = pkgs.dockerTools.buildImage rec {
           name = "blog";
           copyToRoot = pkgs.buildEnv {
             name = "${name}-root";
@@ -39,14 +38,18 @@
             pathsToLink = [ "/bin" ];
           };
           config.Cmd = [ "/bin/blog" ];
+          Env = [
+            "LEPTOS_OUTOUT_NAME=blog"
+            "LEPTOS_SITE_ROOT="
+          ];
         };
       };
 
       devShells.${system}.default = pkgs.mkShell {
         packages = with pkgs; [
           rustToolchain
-          trunk
           cargo-leptos
+          wasm-bindgen-cli # cargo-leptosが要求する
         ];
       };
       formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt-tree;

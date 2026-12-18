@@ -1,4 +1,3 @@
-use base64::prelude::*;
 use leptos::{
     attr::{Checked, Value},
     ev::click,
@@ -25,6 +24,7 @@ pub fn shell(options: LeptosOptions) -> impl IntoView {
                 AutoReload(AutoReloadProps::builder().options(options.clone()).build()),
                 HydrationScripts(HydrationScriptsProps::builder().options(options).build()),
                 MetaTags(),
+                link().rel("icon").href("/tsukumo.svg"),
             )),
             body().child(App),
         )),
@@ -79,20 +79,14 @@ pub fn App() -> impl IntoView {
             .children(ToChildren::to_children(|| {
                 (
                     header().child(
-                        span().style(("background-color", "#b0c4ec")).child(
-                            a().href("/").child((
-                                // TODO 画像のサイズ
-                                img()
-                                    .src(format!(
-                                        "data:image/png;base64,{}",
-                                        BASE64_STANDARD
-                                            .encode(include_bytes!("../placeholder_me.png"))
-                                    ))
-                                    .alt("つくものアイコン")
-                                    .width("20px"),
-                                "つくものブログ",
-                            )),
-                        ),
+                        span().style(("background-color", "#b0c4ec")).child((
+                            // TODO 画像のサイズ
+                            img()
+                                .src("/tsukumo.svg")
+                                .alt("つくものアイコン")
+                                .width("20px"),
+                            a().href("/").child("つくものブログ"),
+                        )),
                     ),
                     Routes(
                         RoutesProps::builder()

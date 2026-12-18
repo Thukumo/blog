@@ -15,7 +15,6 @@ leptos_axum = { version = "0.8.10", optional = true }
 leptos_meta = "0.8.7"
 tokio = { version = "1.54.2", features = ["rt-multi-thread"], optional = true }
 wasm-bindgen = { version = "0.2.130", optional = true }
-base64 = "0.23.1"
 
 [features]
 hydrate = ["leptos/hydrate", "dep:console_error_panic_hook", "dep:wasm-bindgen"]
@@ -39,6 +38,7 @@ panic = "abort"
 output-name = "blog"
 site-root = "target/site"
 site-pkg-dir = "pkg"
+assets-dir = "public"
 site-addr = "127.0.0.1:3000"
 reload-port = 3001
 bin-features = ["ssr"]

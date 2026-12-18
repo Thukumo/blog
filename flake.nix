@@ -24,6 +24,7 @@
       LEPTOS_SITE_ROOT = "/share/${LEPTOS_OUTPUT_NAME}/site";
       LEPTOS_SITE_PKG_DIR = "pkg";
       LEPTOS_SITE_ADDR = "127.0.0.1:3000";
+      LEPTOS_ASSETS_DIR = "public";
 
       site =
         (pkgs.makeRustPlatform {
@@ -59,6 +60,7 @@
               wasm-opt -Oz --enable-bulk-memory --enable-nontrapping-float-to-int \
                 $pkg/${LEPTOS_OUTPUT_NAME}_bg.wasm -o $pkg/${LEPTOS_OUTPUT_NAME}.wasm
               rm $pkg/${LEPTOS_OUTPUT_NAME}_bg.wasm
+              cp -r ${LEPTOS_ASSETS_DIR}/ $out${LEPTOS_SITE_ROOT}
             '';
           };
       server = pkgs.pkgsStatic.rustPlatform.buildRustPackage {

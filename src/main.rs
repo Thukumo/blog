@@ -1,7 +1,13 @@
 use base64::prelude::*;
-use leptos::{ev::click, html::*, prelude::*};
+use leptos::{
+    attr::{Checked, Value},
+    ev::click,
+    html::*,
+    prelude::*,
+};
 use leptos_router::{
-    components::{Route, RouteProps, Router, RouterProps, Routes, RoutesProps},
+    components::{Form, FormProps, Route, RouteProps, Router, RouterProps, Routes, RoutesProps},
+    hooks::{use_params_map, use_query_map},
     path,
 };
 
@@ -104,6 +110,40 @@ fn App() -> impl IntoView {
                                             .view(|| p().child("記事一覧を表示するかも"))
                                             .build(),
                                     ),
+                                    Route(
+                                        RouteProps::builder()
+                                            .path(path!("/search"))
+                                            .view(|| {
+                                                let query = RwSignal::new(
+                                                    use_query_map()
+                                                        .read()
+                                                        .get("q")
+                                                        .unwrap_or_default(),
+                                                );
+                                                (
+                                                    Form(
+                                                        FormProps::builder()
+                                                            .method("GET")
+                                                            .action("")
+                                                            .children(ToChildren::to_children(
+                                                                move || {
+                                                                    input()
+                                                                    .bind(Value, query)
+                                                                    .r#type("search")
+                                                                    .name("q")
+                                                                    .oninput(
+                                                                        "this.form.requestSubmit()",
+                                                                    )
+                                                                },
+                                                            ))
+                                                            .build(),
+                                                    ),
+                                                    "Searching: ",
+                                                    query,
+                                                )
+                                            })
+                                            .build(),
+                                    ),
                                 )
                             }))
                             .build(),
@@ -116,10 +156,30 @@ fn App() -> impl IntoView {
 
 #[component]
 fn Blog() -> impl IntoView {
-    let title = RwSignal::new(String::from("ここにタイトルを表示"));
+    let path = use_params_map().read().get("path").unwrap_or_default();
+    let title = String::from("ここにタイトルを表示");
+    let (get_hide_suppl, set_hide_suppl) = signal(true);
     div().child((
-        format!("let {} = |_| {{", title.get()),
-        div()
+        div().child(format!("let path = \"{path}\";")),
+        div().child((
+            "hide_suppl(",
+            input()
+                .r#type("checkbox")
+                .bind(Checked, (get_hide_suppl, set_hide_suppl)),
+            ": ",
+            {
+                move || {
+                    if get_hide_suppl.get() {
+                        "true"
+                    } else {
+                        "false"
+                    }
+                }
+            },
+            ");",
+        )),
+        format!("let {title} = |_| {{"),
+        article()
             .style(("margin-left", "1em"))
             .style(("background-color", "#fffaf0"))
             .child("ここに記事を表示"),

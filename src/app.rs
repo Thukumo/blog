@@ -33,47 +33,6 @@ pub fn shell(options: LeptosOptions) -> impl IntoView {
 
 #[component]
 pub fn App() -> impl IntoView {
-    // let count = RwSignal::new(0);
-    // let (name, set_name) = signal(String::new());
-    // let selected = RwSignal::new(0);
-    // (
-    //     Gomi(GomiProps::builder().count(count).s("pyo".into()).build()),
-    //     input().r#type("text").bind(Value, (name, set_name)),
-    //     div().child((
-    //         button()
-    //             .on(click, move |_| {
-    //                 window().alert_with_message(&name.get()).unwrap()
-    //             })
-    //             .child(("Alert \"", name, "\"")),
-    //         button()
-    //             .on(click, move |_| set_name.set("fuga".into()))
-    //             .child("Hoge"),
-    //     )),
-    //     progress().max(20).value(move || count.get()),
-    //     div().child(
-    //         select()
-    //             .on_target(change, move |ev| {
-    //                 selected.set(ev.target().value().parse().unwrap());
-    //             })
-    //             .child(move || {
-    //                 (1..=count.get())
-    //                     .map(|x| option().value(x).child(("No. ", x)))
-    //                     .collect_view()
-    //             }),
-    //     ),
-    //     selected,
-    //     Option::<i32>::None,
-    //     p().child((
-    //         "Double count: ",
-    //         move || count.get() * 2,
-    //         br(),
-    //         ul().child(move || {
-    //             (1..=count.get())
-    //                 .map(|x| li().child((x, "^2 = ", x * x)))
-    //                 .collect_view()
-    //         }),
-    //     )),
-    // )
     Router(
         RouterProps::builder()
             .children(ToChildren::to_children(|| {
@@ -159,11 +118,11 @@ pub fn App() -> impl IntoView {
 
 #[component]
 fn Blog() -> impl IntoView {
-    let path = use_params_map().read().get("path").unwrap_or_default();
+    let path = move || use_params_map().read().get("path").unwrap_or_default();
     let title = String::from("ここにタイトルを表示");
     let (get_hide_suppl, set_hide_suppl) = signal(true);
     div().child((
-        div().child(format!("let path = \"{path}\";")),
+        div().child(("let path = \"", path, "\";")),
         div().child((
             "hide_suppl(",
             input()
@@ -199,16 +158,5 @@ fn ErrPage<'a>(code: u16, desc: &'a str) -> impl IntoView {
             .alt(format!("{code} cat"))
             .width("auto")
             .height("auto"),
-    ))
-}
-
-#[component]
-fn Gomi(count: RwSignal<i32>, s: String) -> impl IntoView {
-    div().child((
-        button()
-            .on(click, move |_| *count.write() += 1)
-            .style(("color", move || (count.get() % 2 == 1).then_some("red")))
-            .child((s, count)),
-        button().on(click, move |_| count.set(0)).child("Reset"),
     ))
 }

@@ -1,8 +1,8 @@
 #[cfg(feature = "ssr")]
 #[tokio::main]
 async fn main() {
-    use blog::app::*;
     use axum::Router;
+    use blog::app::root::*;
     use leptos::prelude::*;
     use leptos_axum::{LeptosRoutes, generate_route_list};
 

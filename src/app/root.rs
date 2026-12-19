@@ -130,7 +130,14 @@ pub fn App() -> impl IntoView {
 fn Blog() -> impl IntoView {
     let params = use_params_map();
     let path = move || params.read().get("path").unwrap_or_default();
-    let post_data = Resource::new(path, render_markdown::render_markdown);
+    let post_data = LocalResource::new(move || {
+        let path = path();
+        async {
+            render_markdown::get_markdown(path)
+                .await
+                .map(render_markdown::render_markdown)
+        }
+    });
     let (get_hide_suppl, set_hide_suppl) = signal(true);
     div().child((
         Suspense(
@@ -144,6 +151,7 @@ fn Blog() -> impl IntoView {
                                     post_data
                                         .get()
                                         .and_then(Result::ok)
+                                        .flatten()
                                         .and_then(|(title, _)| title)
                                         .unwrap_or_else(path),
                                 )
@@ -170,15 +178,18 @@ fn Blog() -> impl IntoView {
                 .children(ToChildren::to_children(move || {
                     move || {
                         post_data.get().map(|res| match res {
-                            Ok((title, md)) => (
-                                format!("let {} = |_| {{", title.unwrap_or("_".into())),
-                                article()
-                                    .style(("margin-left", "1em"))
-                                    .style(("background-color", "#fffaf0"))
-                                    .inner_html(md),
-                                "};",
-                            )
-                                .into_any(),
+                            Ok(res) => match res {
+                                Some((title, md)) => (
+                                    format!("let {} = |_| {{", title.unwrap_or("_".into())),
+                                    article()
+                                        .style(("margin-left", "1em"))
+                                        .style(("background-color", "#fffaf0"))
+                                        .inner_html(md),
+                                    "};",
+                                )
+                                    .into_any(),
+                                None => "panic!(\"500 parse error\")".into_any(),
+                            },
                             Err(e) => div().child(e.to_string()).into_any(),
                         })
                     }

@@ -3,7 +3,7 @@ use leptos::{
     html::*,
     prelude::*,
 };
-use leptos_meta::{MetaTags, Title, TitleProps, provide_meta_context};
+use leptos_meta::{Meta, MetaProps, MetaTags, Title, TitleProps, provide_meta_context};
 use leptos_router::{
     components::{Form, FormProps, Route, RouteProps, Router, RouterProps, Routes, RoutesProps},
     hooks::{use_params_map, use_query_map},
@@ -127,16 +127,58 @@ pub fn App() -> impl IntoView {
 }
 
 #[component]
+fn Ogp(
+    title: String,
+    r#type: &'static str,
+    url: String,
+    description: String,
+    image: Option<String>,
+) -> impl IntoView {
+    (
+        Meta(
+            MetaProps::builder()
+                .property("og:title")
+                .content(title)
+                .build(),
+        ),
+        Meta(
+            MetaProps::builder()
+                .property("og:type")
+                .content(r#type)
+                .build(),
+        ),
+        Meta(
+            MetaProps::builder()
+                .property("og:site_name")
+                .content(BLOG_TITLE)
+                .build(),
+        ),
+        Meta(MetaProps::builder().property("og:url").content(url).build()),
+        Meta(
+            MetaProps::builder()
+                .property("og:description")
+                .content(description)
+                .build(),
+        ),
+        image.map(|url| {
+            Meta(
+                MetaProps::builder()
+                    .property("og:image")
+                    .content(url)
+                    .build(),
+            )
+        }),
+    )
+}
+
+#[component]
 fn Blog() -> impl IntoView {
     let params = use_params_map();
     let path = move || params.read().get("path").unwrap_or_default();
-    let post_data = LocalResource::new(move || {
-        let path = path();
-        async {
-            render_markdown::get_markdown(path)
-                .await
-                .map(render_markdown::render_markdown)
-        }
+    let post_data = Resource::new_blocking(path, async move |path| {
+        render_markdown::get_markdown(path)
+            .await
+            .map(render_markdown::render_markdown)
     });
     let (get_hide_suppl, set_hide_suppl) = signal(true);
     div().child((
@@ -145,17 +187,27 @@ fn Blog() -> impl IntoView {
                 .fallback(move || Title(TitleProps::builder().text(path).build()))
                 .children(ToChildren::to_children(move || {
                     move || {
-                        Title(
-                            TitleProps::builder()
-                                .text(
-                                    post_data
-                                        .get()
-                                        .and_then(Result::ok)
-                                        .flatten()
-                                        .and_then(|(title, _)| title)
-                                        .unwrap_or_else(path),
-                                )
-                                .build(),
+                        let (title, body) = post_data
+                            .get()
+                            .and_then(Result::ok)
+                            .flatten()
+                            .map(|(title, body, _)| (title, body))
+                            .unwrap_or_default();
+                        let title = title.unwrap_or_else(path);
+                        let body = body
+                            .unwrap_or_else(|| String::from("内容の取得に失敗しました。"))
+                            .chars()
+                            .take(120)
+                            .collect::<String>();
+                        (
+                            Title(TitleProps::builder().text(title.clone()).build()),
+                            Ogp(OgpProps::builder()
+                                .title(title)
+                                .r#type("article")
+                                .url(format!("https://blog.tsukumo.f5.si/post/{}", path()))
+                                .description(body)
+                                .image(None)
+                                .build()),
                         )
                     }
                 }))
@@ -179,7 +231,7 @@ fn Blog() -> impl IntoView {
                     move || {
                         post_data.get().map(|res| match res {
                             Ok(res) => match res {
-                                Some((title, md)) => (
+                                Some((title, _, md)) => (
                                     format!("let {} = |_| {{", title.unwrap_or("_".into())),
                                     article()
                                         .style(("margin-left", "1em"))

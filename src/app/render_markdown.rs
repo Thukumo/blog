@@ -1,5 +1,7 @@
 use leptos::{server, server_fn::ServerFnError};
 
+use crate::app::parse_markdown::extract_body;
+
 #[server]
 pub async fn get_markdown(p: String) -> Result<String, ServerFnError> {
     use std::{fs, path::PathBuf};
@@ -20,7 +22,7 @@ pub async fn get_markdown(p: String) -> Result<String, ServerFnError> {
         })
 }
 
-pub fn render_markdown(md: String) -> Option<(Option<String>, String)> {
+pub fn render_markdown(md: String) -> Option<(Option<String>, Option<String>, String)> {
     use crate::app::parse_markdown::{BlogFormatter, extract_title};
     use comrak::{Arena, parse_document};
 
@@ -38,5 +40,5 @@ pub fn render_markdown(md: String) -> Option<(Option<String>, String)> {
     let mut s = String::new();
     BlogFormatter::format_document(ast, &options, &mut s)
         .is_ok()
-        .then(|| (extract_title(ast), s))
+        .then(|| (extract_title(ast), extract_body(ast), s))
 }

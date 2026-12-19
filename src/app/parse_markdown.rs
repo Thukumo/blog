@@ -95,3 +95,36 @@ pub fn extract_title(ast: comrak::nodes::Node<'_>) -> Option<String> {
     }
     Some(title)
 }
+
+pub fn extract_body(ast: comrak::nodes::Node<'_>) -> Option<String> {
+    let mut res = String::new();
+    for child in ast
+        .children()
+        .skip(
+            if matches!(ast.first_child()?.data().value, NodeValue::Heading(ref h) if h.level == 1)
+            {
+                1
+            } else {
+                0
+            },
+        )
+        .flat_map(|child| child.descendants())
+    {
+        match child.data().value {
+            NodeValue::Text(ref s) => res.push_str(s),
+            NodeValue::Code(ref s) => res.push_str(&s.literal),
+            NodeValue::CodeBlock(ref s) => {
+                res.push_str(&s.literal);
+                res.push('\n');
+            }
+            NodeValue::Math(ref s) => res.push_str(&s.literal),
+            NodeValue::MathBlock(ref s) => {
+                res.push_str(&s.literal);
+                res.push('\n');
+            }
+            NodeValue::SoftBreak | NodeValue::LineBreak => res.push('\n'),
+            _ => {}
+        }
+    }
+    Some(res.split_whitespace().collect::<Vec<_>>().join(" "))
+}

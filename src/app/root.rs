@@ -3,12 +3,14 @@ use leptos::{
     html::*,
     prelude::*,
 };
-use leptos_meta::MetaTags;
+use leptos_meta::{MetaTags, Title, TitleProps, provide_meta_context};
 use leptos_router::{
     components::{Form, FormProps, Route, RouteProps, Router, RouterProps, Routes, RoutesProps},
     hooks::{use_params_map, use_query_map},
     path,
 };
+
+use crate::app::render_markdown;
 
 // TODO 背景色を#e6e6faにしたい
 pub fn shell(options: LeptosOptions) -> impl IntoView {
@@ -30,12 +32,21 @@ pub fn shell(options: LeptosOptions) -> impl IntoView {
     )
 }
 
+// どう与えてやれば良いんですかね ENVは違う気もする
+const BLOG_TITLE: &str = "つくものブログ";
+
 #[component]
 pub fn App() -> impl IntoView {
+    provide_meta_context();
     Router(
         RouterProps::builder()
             .children(ToChildren::to_children(|| {
                 (
+                    Title(
+                        TitleProps::builder()
+                            .formatter(|val| format!("{val} - {BLOG_TITLE}"))
+                            .build(),
+                    ),
                     header().child(
                         span().style(("background-color", "#b0c4ec")).child((
                             // TODO 画像のサイズ
@@ -43,7 +54,7 @@ pub fn App() -> impl IntoView {
                                 .src("/tsukumo.svg")
                                 .alt("つくものアイコン")
                                 .width("20px"),
-                            a().href("/").child("つくものブログ"),
+                            a().href("/").child(BLOG_TITLE),
                         )),
                     ),
                     Routes(
@@ -117,34 +128,63 @@ pub fn App() -> impl IntoView {
 
 #[component]
 fn Blog() -> impl IntoView {
-    let path = move || use_params_map().read().get("path").unwrap_or_default();
-    let title = String::from("ここにタイトルを表示");
+    let params = use_params_map();
+    let path = move || params.read().get("path").unwrap_or_default();
+    let post_data = Resource::new(path, render_markdown::render_markdown);
     let (get_hide_suppl, set_hide_suppl) = signal(true);
     div().child((
-        div().child(("let path = \"", path, "\";")),
+        Suspense(
+            SuspenseProps::builder()
+                .fallback(move || Title(TitleProps::builder().text(path).build()))
+                .children(ToChildren::to_children(move || {
+                    move || {
+                        Title(
+                            TitleProps::builder()
+                                .text(
+                                    post_data
+                                        .get()
+                                        .and_then(Result::ok)
+                                        .and_then(|(title, _)| title)
+                                        .unwrap_or_else(path),
+                                )
+                                .build(),
+                        )
+                    }
+                }))
+                .build(),
+        ),
         div().child((
             "hide_suppl(",
             input()
                 .r#type("checkbox")
                 .bind(Checked, (get_hide_suppl, set_hide_suppl)),
             ": ",
-            {
-                move || {
-                    if get_hide_suppl.get() {
-                        "true"
-                    } else {
-                        "false"
-                    }
-                }
-            },
+            { move || get_hide_suppl.get().to_string() },
             ");",
         )),
-        format!("let {title} = |_| {{"),
-        article()
-            .style(("margin-left", "1em"))
-            .style(("background-color", "#fffaf0"))
-            .child("ここに記事を表示"),
-        "};",
+        Suspense(
+            SuspenseProps::builder()
+                .fallback(|| "todo!(\"loading…\")")
+                // to_children(に与えたクロージャ)はProps生成時の一度だけ呼ばれるっぽい
+                // ので、最終的なchildrenをクロージャにするためには二重に包む必要がある
+                .children(ToChildren::to_children(move || {
+                    move || {
+                        post_data.get().map(|res| match res {
+                            Ok((title, md)) => (
+                                format!("let {} = |_| {{", title.unwrap_or("_".into())),
+                                article()
+                                    .style(("margin-left", "1em"))
+                                    .style(("background-color", "#fffaf0"))
+                                    .inner_html(md),
+                                "};",
+                            )
+                                .into_any(),
+                            Err(e) => div().child(e.to_string()).into_any(),
+                        })
+                    }
+                }))
+                .build(),
+        ),
     ))
 }
 

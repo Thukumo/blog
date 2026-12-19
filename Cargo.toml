@@ -15,7 +15,7 @@ leptos_axum = { version = "0.8.10", optional = true }
 leptos_meta = "0.8.7"
 tokio = { version = "1.54.2", features = ["rt-multi-thread"], optional = true }
 wasm-bindgen = { version = "0.2.130", optional = true }
-comrak = "1.4.0"
+comrak = {version = "1.4.0", default-features=false, features=["syntect-fancy", "shortcodes"]}
 
 [features]
 hydrate = ["leptos/hydrate", "dep:console_error_panic_hook", "dep:wasm-bindgen"]

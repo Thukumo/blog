@@ -190,7 +190,11 @@ fn Blog() -> impl IntoView {
                                     .into_any(),
                                 None => "panic!(\"500 parse error\")".into_any(),
                             },
-                            Err(e) => div().child(e.to_string()).into_any(),
+                            Err(ServerFnError::ServerError(e)) => {
+                                // TODO CSS
+                                div().class("error").child(e.to_string()).into_any()
+                            }
+                            Err(e) => div().class("error").child(e.to_string()).into_any(),
                         })
                     }
                 }))

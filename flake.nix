@@ -2,6 +2,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     rust-overlay.url = "github:oxalica/rust-overlay";
+    crane.url = "github:ipetkov/crane/v0.24.0";
   };
 
   outputs =
@@ -9,6 +10,7 @@
       self,
       nixpkgs,
       rust-overlay,
+      crane,
     }:
     let
       system = "x86_64-linux";
@@ -18,64 +20,69 @@
       };
 
       rustToolchain = pkgs.rust-bin.stable.latest.default.override {
-        targets = [ "wasm32-unknown-unknown" ];
+        targets = [
+          "wasm32-unknown-unknown"
+          "x86_64-unknown-linux-musl"
+        ];
       };
+
+      craneLib = (crane.mkLib pkgs).overrideToolchain rustToolchain;
+
       LEPTOS_OUTPUT_NAME = "blog";
       LEPTOS_SITE_ROOT = "/share/${LEPTOS_OUTPUT_NAME}/site";
       LEPTOS_SITE_PKG_DIR = "pkg";
       LEPTOS_SITE_ADDR = "127.0.0.1:3000";
       LEPTOS_ASSETS_DIR = "public";
-
-      site =
-        (pkgs.makeRustPlatform {
-          cargo = rustToolchain;
-          rustc = rustToolchain;
-        }).buildRustPackage
-          {
-            pname = "${LEPTOS_OUTPUT_NAME}-wasm";
-            version = "0.1.0";
-            src = pkgs.lib.cleanSource ./.;
-            cargoLock.lockFile = ./Cargo.lock;
-            env.LEPTOS_OUTPUT_NAME = LEPTOS_OUTPUT_NAME;
-            # --targetが被るので
-            buildPhase = ''
-              runHook preBuild
-              cargo build --offline --locked --lib --profile wasm-release \
-                --no-default-features --features hydrate \
-                --target wasm32-unknown-unknown
-              runHook postBuild
-            '';
-            # Cargo.toml, flake.lockの更新の際、wasm-bindgen-cliのバージョンが合っているか確認すること
-            nativeBuildInputs = with pkgs; [
-              wasm-bindgen-cli
-              binaryen
-            ];
-            doCheck = false;
-            installPhase = ''
-              pkg=$out${LEPTOS_SITE_ROOT}/${LEPTOS_SITE_PKG_DIR}/
-              mkdir -p $pkg
-              wasm-bindgen --target web --out-name ${LEPTOS_OUTPUT_NAME} \
-                --out-dir $pkg \
-                target/wasm32-unknown-unknown/wasm-release/${LEPTOS_OUTPUT_NAME}.wasm
-              wasm-opt -Oz --enable-bulk-memory --enable-nontrapping-float-to-int \
-                $pkg/${LEPTOS_OUTPUT_NAME}_bg.wasm -o $pkg/${LEPTOS_OUTPUT_NAME}.wasm
-              rm $pkg/${LEPTOS_OUTPUT_NAME}_bg.wasm
-              cp -r ${LEPTOS_ASSETS_DIR}/. $out${LEPTOS_SITE_ROOT}
-            '';
-          };
-      server = pkgs.pkgsStatic.rustPlatform.buildRustPackage {
-        pname = LEPTOS_OUTPUT_NAME;
-        version = "0.1.0";
+      commonArgs = rec {
         src = pkgs.lib.cleanSource ./.;
-        cargoLock.lockFile = ./Cargo.lock;
-        env.LEPTOS_OUTPUT_NAME = LEPTOS_OUTPUT_NAME;
-        cargoBuildFlags = [
-          "--no-default-features"
-          "--features"
-          "ssr"
-        ];
+        cargoVendorDir = craneLib.vendorCargoDeps { inherit src; };
+        strictDeps = true;
         doCheck = false;
+        env.LEPTOS_OUTPUT_NAME = LEPTOS_OUTPUT_NAME;
       };
+
+      siteArgs = commonArgs // {
+        cargoExtraArgs = "--locked --features hydrate";
+        CARGO_BUILD_TARGET = "wasm32-unknown-unknown";
+        CARGO_PROFILE = "wasm-release";
+      };
+
+      site = craneLib.cargoBuild (
+        siteArgs
+        // {
+          cargoArtifacts = craneLib.buildDepsOnly siteArgs;
+          doInstallCargoArtifacts = false;
+          # Cargo.toml, flake.lockの更新の際、wasm-bindgen-cliのバージョンが合っているか確認すること
+          nativeBuildInputs = with pkgs; [
+            wasm-bindgen-cli
+            binaryen
+          ];
+          doCheck = false;
+          installPhase = ''
+            pkg=$out${LEPTOS_SITE_ROOT}/${LEPTOS_SITE_PKG_DIR}/
+            mkdir -p $pkg
+            wasm-bindgen --target web --out-name ${LEPTOS_OUTPUT_NAME} \
+              --out-dir $pkg \
+              target/wasm32-unknown-unknown/wasm-release/${LEPTOS_OUTPUT_NAME}.wasm
+            wasm-opt -Oz --enable-bulk-memory --enable-nontrapping-float-to-int \
+              $pkg/${LEPTOS_OUTPUT_NAME}_bg.wasm -o $pkg/${LEPTOS_OUTPUT_NAME}.wasm
+            rm $pkg/${LEPTOS_OUTPUT_NAME}_bg.wasm
+            cp -r ${LEPTOS_ASSETS_DIR}/. $out${LEPTOS_SITE_ROOT}
+          '';
+        }
+      );
+
+      serverArgs = commonArgs // {
+        cargoExtraArgs = "--locked --features ssr";
+        CARGO_BUILD_TARGET = "x86_64-unknown-linux-musl";
+        CARGO_BUILD_RUSTFLAGS = "-C target-feature=+crt-static";
+      };
+      server = craneLib.buildPackage (
+        serverArgs
+        // {
+          cargoArtifacts = craneLib.buildDepsOnly serverArgs;
+        }
+      );
     in
     {
       packages.${system} = rec {

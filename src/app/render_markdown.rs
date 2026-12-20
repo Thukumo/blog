@@ -28,8 +28,8 @@ pub fn render_markdown(md: String) -> Option<(Option<String>, Option<String>, St
     let mut options = comrak::options::Options::default();
     let ext = &mut options.extension;
     ext.table = true;
-
     ext.math_dollars = true;
+    ext.shortcodes = true;
 
     let ast = parse_document(&arena, &md, &options);
 

@@ -4,3 +4,10 @@ html {
 .hide-suppl .suppl {
   color: transparent;
 }
+
+article img {
+  max-width: 80%;
+  max-height: 40vh;
+  width: auto;
+  height: auto;
+}

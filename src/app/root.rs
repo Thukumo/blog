@@ -58,7 +58,7 @@ pub fn App() -> impl IntoView {
                             img()
                                 .src("/tsukumo.svg")
                                 .alt("つくものアイコン")
-                                .width("20px"),
+                                .style(("width", "1.5em")),
                             a().href("/").child(BLOG_TITLE),
                         )),
                     ),

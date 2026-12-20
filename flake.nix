@@ -78,8 +78,8 @@
       };
     in
     {
-      packages.${system} = {
-        default = pkgs.dockerTools.buildImage rec {
+      packages.${system} = rec {
+        image = pkgs.dockerTools.buildImage rec {
           name = "blog";
           copyToRoot = pkgs.buildEnv {
             name = "${name}-root";
@@ -102,6 +102,7 @@
             ];
           };
         };
+        default = image;
       };
 
       devShells.${system}.default = pkgs.mkShell {

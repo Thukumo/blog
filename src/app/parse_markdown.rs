@@ -1,6 +1,6 @@
 use std::{collections::VecDeque, fmt::Write as _};
 
-use comrak::{create_formatter, nodes::NodeValue};
+use comrak::{create_formatter, nodes::{NodeValue, NodeHeading}};
 
 enum Text<'a> {
     Text(&'a str),
@@ -100,31 +100,32 @@ pub fn extract_body(ast: comrak::nodes::Node<'_>) -> Option<String> {
     let mut res = String::new();
     for child in ast
         .children()
-        .skip(
-            if matches!(ast.first_child()?.data().value, NodeValue::Heading(ref h) if h.level == 1)
-            {
-                1
-            } else {
-                0
-            },
-        )
-        .flat_map(|child| child.descendants())
     {
-        match child.data().value {
-            NodeValue::Text(ref s) => res.push_str(s),
-            NodeValue::Code(ref s) => res.push_str(&s.literal),
-            NodeValue::CodeBlock(ref s) => {
-                res.push_str(&s.literal);
-                res.push('\n');
-            }
-            NodeValue::Math(ref s) => res.push_str(&s.literal),
-            NodeValue::MathBlock(ref s) => {
-                res.push_str(&s.literal);
-                res.push('\n');
-            }
-            NodeValue::SoftBreak | NodeValue::LineBreak => res.push('\n'),
-            _ => {}
-        }
+        collect_body(&child, &mut res);
     }
     Some(res.split_whitespace().collect::<Vec<_>>().join(" "))
+}
+
+fn collect_body(node: &comrak::Node, res: &mut String) {
+    match node.data().value {
+        NodeValue::Heading(NodeHeading{level: 1, ..})|
+        NodeValue::Image(_) | NodeValue::List(_) | NodeValue::Table(_) => return,
+        NodeValue::Text(ref s) => res.push_str(s),
+        NodeValue::Code(ref s) => res.push_str(&s.literal),
+        NodeValue::CodeBlock(ref s) => {
+            res.push_str(&s.literal);
+            res.push('\n');
+        }
+        NodeValue::Math(ref s) => res.push_str(&s.literal),
+        NodeValue::MathBlock(ref s) => {
+            res.push_str(&s.literal);
+            res.push('\n');
+        }
+        NodeValue::SoftBreak | NodeValue::LineBreak => res.push('\n'),
+        _ => {
+            for child in node.children() {
+                collect_body(&child, res);
+            }
+        }
+    }
 }

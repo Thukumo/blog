@@ -207,6 +207,7 @@ fn Blog() -> impl IntoView {
                             Ogp(OgpProps::builder()
                                 .title(title)
                                 .r#type("article")
+                                // TODO ドメイン
                                 .url(format!("https://blog.tsukumo.f5.si/post/{}", path()))
                                 .description(body)
                                 .image(None)

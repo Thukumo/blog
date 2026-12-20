@@ -1,6 +1,9 @@
 use std::{collections::VecDeque, fmt::Write as _};
 
-use comrak::{create_formatter, nodes::{NodeValue, NodeHeading}};
+use comrak::{
+    create_formatter,
+    nodes::{NodeHeading, NodeValue},
+};
 
 enum Text<'a> {
     Text(&'a str),
@@ -98,9 +101,7 @@ pub fn extract_title(ast: comrak::nodes::Node<'_>) -> Option<String> {
 
 pub fn extract_body(ast: comrak::nodes::Node<'_>) -> Option<String> {
     let mut res = String::new();
-    for child in ast
-        .children()
-    {
+    for child in ast.children() {
         collect_body(&child, &mut res);
     }
     Some(res.split_whitespace().collect::<Vec<_>>().join(" "))
@@ -108,8 +109,10 @@ pub fn extract_body(ast: comrak::nodes::Node<'_>) -> Option<String> {
 
 fn collect_body(node: &comrak::Node, res: &mut String) {
     match node.data().value {
-        NodeValue::Heading(NodeHeading{level: 1, ..})|
-        NodeValue::Image(_) | NodeValue::List(_) | NodeValue::Table(_) => return,
+        NodeValue::Heading(NodeHeading { level: 1, .. })
+        | NodeValue::Image(_)
+        | NodeValue::List(_)
+        | NodeValue::Table(_) => return,
         NodeValue::Text(ref s) => res.push_str(s),
         NodeValue::Code(ref s) => res.push_str(&s.literal),
         NodeValue::CodeBlock(ref s) => {

@@ -10,6 +10,7 @@ enum Text<'a> {
     Html(&'a str),
 }
 
+# TODO 全部捨てる
 fn hide_suppl(s: &str) -> impl Iterator<Item = Text<'_>> {
     let mut chars = s.char_indices();
     let mut begin = 0;

@@ -27,6 +27,7 @@ pub fn render_markdown(md: String) -> Option<(Option<String>, Option<String>, St
     let arena = Arena::new();
     let mut options = comrak::options::Options::default();
     let ext = &mut options.extension;
+    ext.strikethrough = true;
     ext.table = true;
     ext.math_dollars = true;
     ext.shortcodes = true;

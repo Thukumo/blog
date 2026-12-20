@@ -3,7 +3,9 @@ use leptos::{
     html::*,
     prelude::*,
 };
-use leptos_meta::{Meta, MetaProps, MetaTags, Title, TitleProps, provide_meta_context};
+use leptos_meta::{
+    Meta, MetaProps, MetaTags, Stylesheet, StylesheetProps, Title, TitleProps, provide_meta_context,
+};
 use leptos_router::{
     components::{Form, FormProps, Route, RouteProps, Router, RouterProps, Routes, RoutesProps},
     hooks::{use_params_map, use_query_map},
@@ -12,7 +14,6 @@ use leptos_router::{
 
 use crate::app::render_markdown;
 
-// TODO 背景色を#e6e6faにしたい
 pub fn shell(options: LeptosOptions) -> impl IntoView {
     (
         leptos::tachys::html::doctype("html"),
@@ -45,6 +46,7 @@ pub fn App() -> impl IntoView {
         RouterProps::builder()
             .children(ToChildren::to_children(|| {
                 (
+                    Stylesheet(StylesheetProps::builder().href("/style.css").build()),
                     Title(
                         TitleProps::builder()
                             .formatter(|val| format!("{val} - {BLOG_TITLE}"))
@@ -217,15 +219,6 @@ fn Blog() -> impl IntoView {
                 }))
                 .build(),
         ),
-        div().child((
-            "hide_suppl(",
-            input()
-                .r#type("checkbox")
-                .bind(Checked, (get_hide_suppl, set_hide_suppl)),
-            ": ",
-            { move || get_hide_suppl.get().to_string() },
-            ");",
-        )),
         Suspense(
             SuspenseProps::builder()
                 .fallback(|| "todo!(\"loading…\")")
@@ -236,8 +229,24 @@ fn Blog() -> impl IntoView {
                         post_data.get().map(|res| match res {
                             Ok(res) => match res {
                                 Some((title, _, md)) => (
-                                    format!("let {} = |_| {{", title.unwrap_or("_".into())),
+                                    div()
+                                        .style(("display", "flex"))
+                                        .style(("justify-content", "space-between"))
+                                        .child((
+                                            format!("let {} = |_| {{", title.unwrap_or("_".into())),
+                                            div().child((
+                                                "hide_suppl(",
+                                                input().r#type("checkbox").bind(
+                                                    Checked,
+                                                    (get_hide_suppl, set_hide_suppl),
+                                                ),
+                                                ": ",
+                                                { move || get_hide_suppl.get().to_string() },
+                                                ");",
+                                            )),
+                                        )),
                                     article()
+                                        .class(("hide-suppl", move || get_hide_suppl.get()))
                                         .style(("margin-left", "1em"))
                                         .style(("background-color", "#fffaf0"))
                                         .inner_html(md),

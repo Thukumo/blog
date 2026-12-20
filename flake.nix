@@ -56,9 +56,11 @@
           nativeBuildInputs = with pkgs; [
             wasm-bindgen-cli
             binaryen
+            # これ付けないとimageが無駄にデカくなる
+            craneLib.removeReferencesToVendoredSourcesHook
           ];
           doCheck = false;
-          installPhase = ''
+          installPhaseCommand = ''
             pkg=$out${LEPTOS_SITE_ROOT}/${LEPTOS_SITE_PKG_DIR}/
             mkdir -p $pkg
             wasm-bindgen --target web --out-name ${LEPTOS_OUTPUT_NAME} \

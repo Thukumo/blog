@@ -16,19 +16,22 @@ use crate::app::render_markdown;
 pub fn shell(options: LeptosOptions) -> impl IntoView {
     (
         leptos::tachys::html::doctype("html"),
-        html().lang("ja").child((
-            head().child((
-                meta().charset("utf-8"),
-                meta()
-                    .name("viewport")
-                    .content("width=device-width, initial-scale=1"),
-                AutoReload(AutoReloadProps::builder().options(options.clone()).build()),
-                HydrationScripts(HydrationScriptsProps::builder().options(options).build()),
-                MetaTags(),
-                link().rel("icon").href("/tsukumo.svg"),
+        html()
+            .lang("ja")
+            .attr("prefix", "og: https://ogp.me/ns#")
+            .child((
+                head().child((
+                    meta().charset("utf-8"),
+                    meta()
+                        .name("viewport")
+                        .content("width=device-width, initial-scale=1"),
+                    AutoReload(AutoReloadProps::builder().options(options.clone()).build()),
+                    HydrationScripts(HydrationScriptsProps::builder().options(options).build()),
+                    MetaTags(),
+                    link().rel("icon").href("/tsukumo.svg"),
+                )),
+                body().child(App),
             )),
-            body().child(App),
-        )),
     )
 }
 

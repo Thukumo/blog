@@ -78,6 +78,7 @@ pub fn App() -> impl IntoView {
                                     Route(
                                         RouteProps::builder()
                                             .path(path!("/post/*path"))
+                                            .ssr(leptos_router::SsrMode::Async)
                                             .view(Blog)
                                             .build(),
                                     ),

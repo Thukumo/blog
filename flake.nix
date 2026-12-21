@@ -34,7 +34,10 @@
       LEPTOS_SITE_ADDR = "127.0.0.1:3000";
       LEPTOS_ASSETS_DIR = "public";
       commonArgs = rec {
-        src = pkgs.lib.cleanSource ./.;
+        src = pkgs.lib.fileset.toSource {
+          root = ./.;
+          fileset = pkgs.lib.fileset.difference (pkgs.lib.fileset.fromSource (pkgs.lib.cleanSource ./.)) ./${LEPTOS_ASSETS_DIR};
+        };
         cargoVendorDir = craneLib.vendorCargoDeps { inherit src; };
         strictDeps = true;
         doCheck = false;
@@ -69,16 +72,21 @@
             wasm-opt -Oz --enable-bulk-memory --enable-nontrapping-float-to-int \
               $pkg/${LEPTOS_OUTPUT_NAME}_bg.wasm -o $pkg/${LEPTOS_OUTPUT_NAME}.wasm
             rm $pkg/${LEPTOS_OUTPUT_NAME}_bg.wasm
-            cp -r ${LEPTOS_ASSETS_DIR}/. $out${LEPTOS_SITE_ROOT}
           '';
         }
       );
+
+      siteAssets = pkgs.runCommand "blog-site-assets" { } ''
+        mkdir -p $out${LEPTOS_SITE_ROOT}
+        cp -r ${./${LEPTOS_ASSETS_DIR}}/. $out${LEPTOS_SITE_ROOT}
+      '';
 
       serverArgs = commonArgs // {
         cargoExtraArgs = "--locked --features ssr";
         CARGO_BUILD_TARGET = "x86_64-unknown-linux-musl";
         CARGO_BUILD_RUSTFLAGS = "-C target-feature=+crt-static";
       };
+
       server = craneLib.buildPackage (
         serverArgs
         // {
@@ -95,6 +103,7 @@
             paths = [
               server
               site
+              siteAssets
             ];
             pathsToLink = [
               "/bin"

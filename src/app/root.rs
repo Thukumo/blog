@@ -231,6 +231,7 @@ fn Blog() -> impl IntoView {
                             Ok(res) => match res {
                                 Some((title, _, md)) => (
                                     div()
+                                        .class("post-header")
                                         .style(("display", "flex"))
                                         .style(("justify-content", "space-between"))
                                         .child((

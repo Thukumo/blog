@@ -230,27 +230,20 @@ fn Blog() -> impl IntoView {
                         post_data.get().map(|res| match res {
                             Ok(res) => match res {
                                 Some((title, _, md)) => (
-                                    div()
-                                        .class("post-header")
-                                        .style(("display", "flex"))
-                                        .style(("justify-content", "space-between"))
-                                        .child((
-                                            format!("let {} = |_| {{", title.unwrap_or("_".into())),
-                                            div().child((
-                                                "hide_suppl(",
-                                                input().r#type("checkbox").bind(
-                                                    Checked,
-                                                    (get_hide_suppl, set_hide_suppl),
-                                                ),
-                                                ": ",
-                                                { move || get_hide_suppl.get().to_string() },
-                                                ");",
-                                            )),
+                                    div().class("post-header").child((
+                                        format!("let {} = |_| {{", title.unwrap_or("_".into())),
+                                        div().child((
+                                            "hide_suppl(",
+                                            input()
+                                                .r#type("checkbox")
+                                                .bind(Checked, (get_hide_suppl, set_hide_suppl)),
+                                            ": ",
+                                            { move || get_hide_suppl.get().to_string() },
+                                            ");",
                                         )),
+                                    )),
                                     article()
                                         .class(("hide-suppl", move || get_hide_suppl.get()))
-                                        .style(("margin-left", "1em"))
-                                        .style(("background-color", "#fffaf0"))
                                         .inner_html(md),
                                     "};",
                                 )

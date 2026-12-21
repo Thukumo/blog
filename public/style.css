@@ -18,6 +18,13 @@ header {
   top: 2em;
   z-index: 1;
   background-color: #e6e6fa;
+  display: flex;
+  justify-content: space-between;
+}
+
+article {
+  margin-left: 1em;
+  background-color: #fffaf0;
 }
 
 article img {

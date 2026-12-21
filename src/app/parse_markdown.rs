@@ -10,12 +10,11 @@ enum Text<'a> {
     Html(&'a str),
 }
 
-# TODO 全部捨てる
 fn hide_suppl(s: &str) -> impl Iterator<Item = Text<'_>> {
     let mut chars = s.char_indices();
     let mut begin = 0;
-    let mut depth: usize = 0;
-    let mut escaped = false;
+    let mut last_percent = false;
+    let mut in_sequence = false;
     let mut queue = VecDeque::new();
 
     std::iter::from_fn(move || {
@@ -30,38 +29,25 @@ fn hide_suppl(s: &str) -> impl Iterator<Item = Text<'_>> {
                     Text::Text(res)
                 });
             };
-            if escaped {
-                escaped = false;
-                continue;
-            }
             match c {
-                '\\' => {
-                    let res = &s[begin..idx];
-                    escaped = true;
-                    // \の次の文字にする
-                    begin = idx + c.len_utf8();
-                    return Some(Text::Text(res));
-                }
-                '(' => {
-                    depth += 1;
-                    if depth == 1 {
-                        let res = &s[begin..idx];
-                        // ( 自体を入れたい
-                        begin = idx;
-                        return Some(Text::Text(res));
-                    }
-                }
-                ')' if depth > 0 => {
-                    depth -= 1;
-                    if depth == 0 {
-                        let end = idx + c.len_utf8();
+                '%' if !last_percent => last_percent = true,
+                '%' if last_percent => {
+                    last_percent = false;
+                    if in_sequence {
+                        in_sequence = false;
+                        let end = idx - c.len_utf8();
                         queue.push_back(Text::Html(r#"<span class="suppl"><small>"#));
                         queue.push_back(Text::Text(&s[begin..end]));
                         queue.push_back(Text::Html("</small></span>"));
-                        begin = end;
+                        begin = idx + c.len_utf8();
+                    } else {
+                        in_sequence = true;
+                        let res = &s[begin..idx - c.len_utf8()];
+                        begin = idx + c.len_utf8();
+                        return Some(Text::Text(res));
                     }
                 }
-                _ => {}
+                _ => last_percent = false,
             }
         }
     })

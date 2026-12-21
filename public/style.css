@@ -22,6 +22,11 @@ header {
   justify-content: space-between;
 }
 
+input[type="checkbox"] {
+  width: 1.2em;
+  height: 1.2em;
+}
+
 article {
   margin-left: 1em;
   background-color: #fffaf0;

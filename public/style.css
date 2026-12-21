@@ -5,8 +5,14 @@
 html {
   background-color: #e6e6fa;
 }
-.hide-suppl .suppl {
-  color: transparent;
+
+body {
+  overflow-wrap: anywhere;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
 }
 
 header {
@@ -24,6 +30,20 @@ header {
   background-color: #e6e6fa;
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 1em;
+}
+
+.post-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.post-header > div {
+  flex-shrink: 0;
 }
 
 input[type="checkbox"] {
@@ -31,9 +51,28 @@ input[type="checkbox"] {
   height: 1.2em;
 }
 
+input[type="search"] {
+  width: 100%;
+}
+
 article {
   margin-left: 1em;
   background-color: #fffaf0;
+}
+
+article pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+article table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.hide-suppl .suppl {
+  color: transparent;
 }
 
 article img {
@@ -41,4 +80,10 @@ article img {
   max-height: 40vh;
   width: auto;
   height: auto;
+}
+
+@media (max-width: 40rem) {
+  article img {
+    max-width: 100%;
+  }
 }

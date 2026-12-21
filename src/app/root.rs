@@ -231,7 +231,10 @@ fn Blog() -> impl IntoView {
                             Ok(res) => match res {
                                 Some((title, _, md)) => (
                                     div().class("post-header").child((
-                                        format!("let {} = |_| {{", title.unwrap_or("_".into())),
+                                        span().class("post-title").child(format!(
+                                            "let {} = |_| {{",
+                                            title.unwrap_or("_".into())
+                                        )),
                                         div().child((
                                             "hide_suppl(",
                                             input()

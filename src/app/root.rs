@@ -12,7 +12,7 @@ use leptos_router::{
     path,
 };
 
-use crate::app::render_markdown;
+use crate::app::{parse_markdown, render_markdown};
 
 pub fn shell(options: LeptosOptions) -> impl IntoView {
     (
@@ -181,10 +181,10 @@ fn Ogp(
 fn Blog() -> impl IntoView {
     let params = use_params_map();
     let path = move || params.read().get("path").unwrap_or_default();
-    let post_data = Resource::new_blocking(path, async move |path| {
-        render_markdown::get_markdown(path)
-            .await
-            .map(render_markdown::render_markdown)
+    let post_markdown = Resource::new_blocking(path, render_markdown::get_markdown);
+    let post_meta_data = move || parse_markdown::get_metadata(post_markdown.get()?.ok()?);
+    let post_data = LocalResource::new(move || async move {
+        render_markdown::render_markdown(post_markdown.get()?.ok()?)
     });
     let (get_hide_suppl, set_hide_suppl) = signal(true);
     div().child((
@@ -193,14 +193,10 @@ fn Blog() -> impl IntoView {
                 .fallback(move || Title(TitleProps::builder().text(path).build()))
                 .children(ToChildren::to_children(move || {
                     move || {
-                        let (title, body) = post_data
-                            .get()
-                            .and_then(Result::ok)
-                            .flatten()
-                            .map(|(title, body, _)| (title, body))
-                            .unwrap_or_default();
-                        let title = title.unwrap_or_else(path);
-                        let body = body
+                        let meta_data = post_meta_data().unwrap_or_default();
+                        let title = meta_data.title.unwrap_or_else(path);
+                        let body = meta_data
+                            .description
                             .unwrap_or_else(|| String::from("内容の取得に失敗しました。"))
                             .chars()
                             .take(120)
@@ -228,36 +224,31 @@ fn Blog() -> impl IntoView {
                 .children(ToChildren::to_children(move || {
                     move || {
                         post_data.get().map(|res| match res {
-                            Ok(res) => match res {
-                                Some((title, _, md)) => (
-                                    div().class("post-header").child((
-                                        span().class("post-title").child(format!(
-                                            "let {} = |_| {{",
-                                            title.unwrap_or("_".into())
-                                        )),
-                                        div().child((
-                                            "hide_suppl(",
-                                            input()
-                                                .r#type("checkbox")
-                                                .bind(Checked, (get_hide_suppl, set_hide_suppl)),
-                                            ": ",
-                                            { move || get_hide_suppl.get().to_string() },
-                                            ");",
-                                        )),
+                            Some(md) => (
+                                div().class("post-header").child((
+                                    span().class("post-title").child(format!(
+                                        "let {} = |_| {{",
+                                        post_meta_data()
+                                            .and_then(|m| m.title)
+                                            .unwrap_or("_".into())
                                     )),
-                                    article()
-                                        .class(("hide-suppl", move || get_hide_suppl.get()))
-                                        .inner_html(md),
-                                    "};",
-                                )
-                                    .into_any(),
-                                None => "panic!(\"500 parse error\")".into_any(),
-                            },
-                            Err(ServerFnError::ServerError(e)) => {
-                                // TODO CSS
-                                div().class("error").child(e.to_string()).into_any()
-                            }
-                            Err(e) => div().class("error").child(e.to_string()).into_any(),
+                                    div().child((
+                                        "hide_suppl(",
+                                        input()
+                                            .r#type("checkbox")
+                                            .bind(Checked, (get_hide_suppl, set_hide_suppl)),
+                                        ": ",
+                                        { move || get_hide_suppl.get().to_string() },
+                                        ");",
+                                    )),
+                                )),
+                                article()
+                                    .class(("hide-suppl", move || get_hide_suppl.get()))
+                                    .inner_html(md),
+                                "};",
+                            )
+                                .into_any(),
+                            None => "panic!(\"500 parse error\")".into_any(),
                         })
                     }
                 }))

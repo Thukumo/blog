@@ -1,10 +1,10 @@
 use leptos::{server, server_fn::ServerFnError};
 
-use crate::app::parse_markdown::extract_body;
-
 // なんか与え方考えるかも
 #[cfg(feature = "ssr")]
 const BASE_DIR: &str = "/data/";
+
+pub const END_META: &str = "###END";
 
 #[server]
 pub async fn get_markdown(p: String) -> Result<String, ServerFnError> {
@@ -23,8 +23,8 @@ pub async fn get_markdown(p: String) -> Result<String, ServerFnError> {
         .map_err(|_| ServerFnError::new("panic!(\"500 failed to read file\")"))
 }
 
-pub fn render_markdown(md: String) -> Option<(Option<String>, Option<String>, String)> {
-    use crate::app::parse_markdown::{BlogFormatter, extract_title};
+pub fn render_markdown(md: String) -> Option<String> {
+    use crate::app::parse_markdown::BlogFormatter;
     use comrak::{Arena, parse_document};
 
     let arena = Arena::new();
@@ -35,12 +35,18 @@ pub fn render_markdown(md: String) -> Option<(Option<String>, Option<String>, St
     ext.math_dollars = true;
     ext.shortcodes = true;
 
+    let tmp = md
+        .lines()
+        .skip_while(|s| !s.starts_with(END_META))
+        .skip(1)
+        .collect::<Vec<_>>();
+    let md = if tmp.is_empty() { md } else { tmp.join("\n") };
+
     let ast = parse_document(&arena, &md, &options);
 
     let mut s = String::new();
-    BlogFormatter::format_document(ast, &options, &mut s)
-        .is_ok()
-        .then(|| (extract_title(ast), extract_body(ast), s))
+    BlogFormatter::format_document(ast, &options, &mut s).ok()?;
+    Some(s)
 }
 
 #[server]

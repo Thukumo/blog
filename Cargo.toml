@@ -22,6 +22,8 @@ tokio = { version = "1.54.2", features = ["rt-multi-thread", "fs"], optional = t
 wasm-bindgen = { version = "0.2.130", optional = true }
 comrak = {version = "1.4.0", default-features=false, features=["syntect-fancy", "shortcodes"]}
 walkdir = {version = "3.1.1", optional = true}
+serde = "1.0.230"
+serde_json = "1.0.157"
 
 [features]
 hydrate = ["leptos/hydrate", "dep:console_error_panic_hook", "dep:wasm-bindgen"]

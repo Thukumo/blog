@@ -5,6 +5,8 @@ use comrak::{
     nodes::{NodeHeading, NodeValue},
 };
 
+use crate::app::render_markdown::END_META;
+
 enum Text<'a> {
     Text(&'a str),
     Html(&'a str),
@@ -66,13 +68,32 @@ create_formatter!(BlogFormatter, {
     }
 });
 
+#[derive(Default, serde::Deserialize)]
+pub struct ArticleMetadata {
+    pub title: Option<String>,
+    pub description: Option<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+}
+
+pub fn get_metadata(s: String) -> Option<ArticleMetadata> {
+    // TODO extract_{title, body}的なフォールバック
+    serde_json::from_str(
+        &s.lines()
+            .take_while(|s| !s.starts_with(END_META))
+            .collect::<Vec<_>>()
+            .join("\n"),
+    )
+    .ok()
+}
+
 pub fn extract_title(ast: comrak::nodes::Node<'_>) -> Option<String> {
     let first = ast.first_child()?;
-    let level = match first.data().value {
+    if match first.data().value {
         NodeValue::Heading(ref h) => h.level,
         _ => return None,
-    };
-    if level != 1 {
+    } != 1
+    {
         return None;
     }
     let mut title = String::new();
@@ -99,7 +120,7 @@ fn collect_body(node: &comrak::Node, res: &mut String) {
         NodeValue::Heading(NodeHeading { level: 1, .. })
         | NodeValue::Image(_)
         | NodeValue::List(_)
-        | NodeValue::Table(_) => return,
+        | NodeValue::Table(_) => (),
         NodeValue::Text(ref s) => res.push_str(s),
         NodeValue::Code(ref s) => res.push_str(&s.literal),
         NodeValue::CodeBlock(ref s) => {

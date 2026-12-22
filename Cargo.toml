@@ -18,9 +18,10 @@ axum = { version = "0.8.9", optional = true }
 console_error_panic_hook = { version = "0.1.7", optional = true }
 leptos_axum = { version = "0.8.10", optional = true }
 leptos_meta = "0.8.7"
-tokio = { version = "1.54.2", features = ["rt-multi-thread"], optional = true }
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "fs"], optional = true }
 wasm-bindgen = { version = "0.2.130", optional = true }
 comrak = {version = "1.4.0", default-features=false, features=["syntect-fancy", "shortcodes"]}
+walkdir = {version = "3.1.1", optional = true}
 
 [features]
 hydrate = ["leptos/hydrate", "dep:console_error_panic_hook", "dep:wasm-bindgen"]
@@ -31,6 +32,7 @@ ssr = [
   "leptos/ssr",
   "leptos_meta/ssr",
   "leptos_router/ssr",
+  "dep:walkdir"
 ]
 
 [profile.wasm-release]

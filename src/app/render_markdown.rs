@@ -46,7 +46,7 @@ pub fn render_markdown(article: &ArticleString) -> Option<String> {
     use crate::app::parse_markdown::BlogFormatter;
     use comrak::{Arena, options::Plugins, parse_document, plugins::syntect::SyntectAdapter};
 
-    let adapter = SyntectAdapter::new(Some("InspuredGitHub"));
+    let adapter = SyntectAdapter::new(Some("InspiredGitHub"));
 
     let arena = Arena::new();
     let mut options = comrak::options::Options::default();

@@ -44,7 +44,9 @@ pub async fn get_markdown(p: String) -> Result<ArticleString, ServerFnError> {
 
 pub fn render_markdown(article: &ArticleString) -> Option<String> {
     use crate::app::parse_markdown::BlogFormatter;
-    use comrak::{Arena, parse_document};
+    use comrak::{Arena, options::Plugins, parse_document, plugins::syntect::SyntectAdapter};
+
+    let adapter = SyntectAdapter::new(Some("InspuredGitHub"));
 
     let arena = Arena::new();
     let mut options = comrak::options::Options::default();
@@ -54,10 +56,13 @@ pub fn render_markdown(article: &ArticleString) -> Option<String> {
     ext.math_dollars = true;
     ext.shortcodes = true;
 
+    let mut plugins = Plugins::default();
+    plugins.render.codefence_syntax_highlighter = Some(&adapter);
+
     let ast = parse_document(&arena, &article.body, &options);
 
     let mut s = String::new();
-    BlogFormatter::format_document(ast, &options, &mut s).ok()?;
+    BlogFormatter::format_document_with_plugins(ast, &options, &mut s, &plugins).ok()?;
     Some(s)
 }
 

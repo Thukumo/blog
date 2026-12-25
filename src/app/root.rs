@@ -76,7 +76,17 @@ pub fn App() -> impl IntoView {
                                     Route(
                                         RouteProps::builder()
                                             .path(path!("/"))
-                                            .view(|| p().child("Hello world!"))
+                                            .view(|| {
+                                                (
+                                                    p().child("Hello world!"),
+                                                    h2().child("新着記事5件"),
+                                                    ArticleList(
+                                                        ArticleListProps::builder()
+                                                            .count(Some(5))
+                                                            .build(),
+                                                    ),
+                                                )
+                                            })
                                             .build(),
                                     ),
                                     Route(
@@ -89,7 +99,16 @@ pub fn App() -> impl IntoView {
                                     Route(
                                         RouteProps::builder()
                                             .path(path!("/posts"))
-                                            .view(|| (h1().child("記事一覧"), ArticleList()))
+                                            .view(|| {
+                                                (
+                                                    h1().child("記事一覧"),
+                                                    ArticleList(
+                                                        ArticleListProps::builder()
+                                                            .count(None)
+                                                            .build(),
+                                                    ),
+                                                )
+                                            })
                                             .build(),
                                     ),
                                     Route(
@@ -266,7 +285,7 @@ fn Blog() -> impl IntoView {
 }
 
 #[component]
-fn ArticleList() -> impl IntoView {
+fn ArticleList(count: Option<usize>) -> impl IntoView {
     let post_list = LocalResource::new(list_posts);
     Suspense(
         SuspenseProps::builder()
@@ -278,11 +297,12 @@ fn ArticleList() -> impl IntoView {
                             .child(
                                 posts
                                     .into_iter()
+                                    .take(count.unwrap_or(usize::MAX))
                                     .map(|p| li().child(a().href(format!("/post/{p}")).child(p)))
                                     .collect::<Vec<_>>(),
                             )
                             .into_any(),
-                        Err(_) => p().child("hoge").into_any(),
+                        Err(_) => p().child("-").into_any(),
                     })
                 }
             }))

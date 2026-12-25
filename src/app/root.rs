@@ -63,6 +63,7 @@ pub fn App() -> impl IntoView {
                                 .alt("つくものアイコン")
                                 .style(("width", "1.5em")),
                             a().href("/").child(BLOG_TITLE),
+                            a().href("/posts").class("header-nav").child("記事一覧"),
                         )),
                     ),
                     Routes(
@@ -88,13 +89,7 @@ pub fn App() -> impl IntoView {
                                     Route(
                                         RouteProps::builder()
                                             .path(path!("/posts"))
-                                            .view(|| {
-                                                (
-                                                    h1().style(("text-align", "center"))
-                                                        .child("ブログ記事一覧"),
-                                                    ArticleList(),
-                                                )
-                                            })
+                                            .view(|| (h1().child("記事一覧"), ArticleList()))
                                             .build(),
                                     ),
                                     Route(

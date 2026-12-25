@@ -15,12 +15,20 @@ img {
   height: auto;
 }
 
+h1 {
+  text-align: center;
+}
+
 header {
   position: sticky;
   top: 0;
   z-index: 2;
   height: 2em;
   background-color: #e6e6fa;
+}
+
+.header-nav {
+  margin-left: 1em;
 }
 
 .post-header {

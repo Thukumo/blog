@@ -5,7 +5,7 @@ use comrak::{
     nodes::{NodeHeading, NodeValue},
 };
 
-use crate::app::render_markdown::END_META;
+use crate::app::render_markdown::ArticleString;
 
 enum Text<'a> {
     Text(&'a str),
@@ -76,15 +76,30 @@ pub struct ArticleMetadata {
     pub tags: Vec<String>,
 }
 
-pub fn get_metadata(s: String) -> Option<ArticleMetadata> {
-    // TODO extract_{title, body}的なフォールバック
-    serde_json::from_str(
-        &s.lines()
-            .take_while(|s| !s.starts_with(END_META))
-            .collect::<Vec<_>>()
-            .join("\n"),
-    )
-    .ok()
+pub fn get_metadata(s: &ArticleString) -> ArticleMetadata {
+    match s.meta.as_deref().and_then(|s| serde_json::from_str(s).ok()) {
+        Some(res) => res,
+        None => {
+            let h1 = "# ";
+            let title = s
+                .body
+                .lines()
+                .find(|s| s.starts_with(h1))
+                .map(|s| s[h1.len()..].to_string());
+            let description = s
+                .body
+                .lines()
+                .filter(|s| !s.starts_with("#"))
+                .take(4) // 適当に4行くらい？
+                .collect::<Vec<_>>()
+                .concat(); // OGP、どうも改行ってしない方が良いらしい
+            ArticleMetadata {
+                title,
+                description: Some(description),
+                tags: vec![],
+            }
+        }
+    }
 }
 
 pub fn extract_title(ast: comrak::nodes::Node<'_>) -> Option<String> {

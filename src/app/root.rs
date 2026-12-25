@@ -182,9 +182,13 @@ fn Blog() -> impl IntoView {
     let params = use_params_map();
     let path = move || params.read().get("path").unwrap_or_default();
     let post_markdown = Resource::new_blocking(path, render_markdown::get_markdown);
-    let post_meta_data = move || parse_markdown::get_metadata(post_markdown.get()?.ok()?);
+    let post_meta_data = move || {
+        Some(parse_markdown::get_metadata(
+            post_markdown.read().as_ref()?.as_ref().ok()?,
+        ))
+    };
     let post_data = LocalResource::new(move || async move {
-        render_markdown::render_markdown(post_markdown.get()?.ok()?)
+        render_markdown::render_markdown(post_markdown.read().as_ref()?.as_ref().ok()?)
     });
     let (get_hide_suppl, set_hide_suppl) = signal(true);
     div().child((

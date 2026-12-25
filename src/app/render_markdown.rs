@@ -6,8 +6,14 @@ const BASE_DIR: &str = "/data/";
 
 pub const END_META: &str = "###END";
 
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct ArticleString {
+    pub meta: Option<String>,
+    pub body: String,
+}
+
 #[server]
-pub async fn get_markdown(p: String) -> Result<String, ServerFnError> {
+pub async fn get_markdown(p: String) -> Result<ArticleString, ServerFnError> {
     use std::path::PathBuf;
     let root = PathBuf::from(BASE_DIR)
         .canonicalize()
@@ -18,12 +24,25 @@ pub async fn get_markdown(p: String) -> Result<String, ServerFnError> {
         .map_err(|_| ServerFnError::new("unimplemented!(\"404 file not found\")"))?
         .starts_with(root)
         .ok_or_else(|| ServerFnError::new("unreachable!(\"403 directory traversal?\")"))?;
-    tokio::fs::read_to_string(path)
+
+    let s = tokio::fs::read_to_string(path)
         .await
-        .map_err(|_| ServerFnError::new("panic!(\"500 failed to read file\")"))
+        .map_err(|_| ServerFnError::new("panic!(\"500 failed to read file\")"))?;
+
+    let Some(idx) = s.lines().position(|l| l == END_META) else {
+        return Ok(ArticleString {
+            meta: None,
+            body: s,
+        });
+    };
+    let lines = s.lines().collect::<Vec<_>>();
+    Ok(ArticleString {
+        meta: Some(lines[..idx].join("\n")),
+        body: lines[idx + 1..].join("\n"),
+    })
 }
 
-pub fn render_markdown(md: String) -> Option<String> {
+pub fn render_markdown(article: &ArticleString) -> Option<String> {
     use crate::app::parse_markdown::BlogFormatter;
     use comrak::{Arena, parse_document};
 
@@ -35,14 +54,7 @@ pub fn render_markdown(md: String) -> Option<String> {
     ext.math_dollars = true;
     ext.shortcodes = true;
 
-    let tmp = md
-        .lines()
-        .skip_while(|s| !s.starts_with(END_META))
-        .skip(1)
-        .collect::<Vec<_>>();
-    let md = if tmp.is_empty() { md } else { tmp.join("\n") };
-
-    let ast = parse_document(&arena, &md, &options);
+    let ast = parse_document(&arena, &article.body, &options);
 
     let mut s = String::new();
     BlogFormatter::format_document(ast, &options, &mut s).ok()?;

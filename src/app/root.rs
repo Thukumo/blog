@@ -12,7 +12,10 @@ use leptos_router::{
     path,
 };
 
-use crate::app::{parse_markdown, render_markdown};
+use crate::app::{
+    parse_markdown,
+    render_markdown::{self, list_posts},
+};
 
 pub fn shell(options: LeptosOptions) -> impl IntoView {
     (
@@ -85,7 +88,13 @@ pub fn App() -> impl IntoView {
                                     Route(
                                         RouteProps::builder()
                                             .path(path!("/posts"))
-                                            .view(|| p().child("記事一覧を表示するかも"))
+                                            .view(|| {
+                                                (
+                                                    h1().style(("text-align", "center"))
+                                                        .child("ブログ記事一覧"),
+                                                    ArticleList(),
+                                                )
+                                            })
                                             .build(),
                                     ),
                                     Route(
@@ -259,6 +268,31 @@ fn Blog() -> impl IntoView {
                 .build(),
         ),
     ))
+}
+
+#[component]
+fn ArticleList() -> impl IntoView {
+    let post_list = LocalResource::new(list_posts);
+    Suspense(
+        SuspenseProps::builder()
+            .fallback(|| "todo!(\"loading…\")")
+            .children(ToChildren::to_children(move || {
+                move || {
+                    post_list.get().map(|res| match res {
+                        Ok(posts) => ol()
+                            .child(
+                                posts
+                                    .into_iter()
+                                    .map(|p| li().child(a().href(format!("/post/{p}")).child(p)))
+                                    .collect::<Vec<_>>(),
+                            )
+                            .into_any(),
+                        Err(_) => p().child("hoge").into_any(),
+                    })
+                }
+            }))
+            .build(),
+    )
 }
 
 #[component]

@@ -55,6 +55,7 @@ pub fn render_markdown(article: &ArticleString) -> Option<String> {
     ext.table = true;
     ext.math_dollars = true;
     ext.shortcodes = true;
+    ext.autolink = true;
 
     let mut plugins = Plugins::default();
     plugins.render.codefence_syntax_highlighter = Some(&adapter);

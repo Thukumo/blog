@@ -1,6 +1,7 @@
 use leptos::{
     attr::{Checked, Value},
     html::*,
+    logging,
     prelude::*,
 };
 use leptos_meta::{
@@ -279,7 +280,10 @@ fn Blog() -> impl IntoView {
                             )
                                 .into_any(),
                             Ok(None) => "panic!(\"500 parse error\")".into_any(),
-                            Err(_) => "panic!(\"500 Failed to Fetch\")".into_any(),
+                            Err(e) => {
+                                logging::error!("{e}");
+                                "panic!(\"500 Failed to Fetch\")".into_any()
+                            }
                         })
                     }
                 }))

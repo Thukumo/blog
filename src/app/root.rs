@@ -57,7 +57,6 @@ pub fn App() -> impl IntoView {
                     ),
                     header().child(
                         span().style(("background-color", "#b0c4ec")).child((
-                            // TODO 画像のサイズ
                             img()
                                 .src("/tsukumo.svg")
                                 .alt("つくものアイコン")
@@ -314,6 +313,7 @@ fn ArticleList(count: Option<usize>) -> impl IntoView {
     )
 }
 
+// TODO これ記事のエラーでも使う？
 #[component]
 fn ErrPage<'a>(code: u16, desc: &'a str) -> impl IntoView {
     div().child((

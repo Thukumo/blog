@@ -211,7 +211,10 @@ fn Blog() -> impl IntoView {
         ))
     };
     let post_data = LocalResource::new(move || async move {
-        render_markdown::render_markdown(post_markdown.read().as_ref()?.as_ref().ok()?)
+        match post_markdown.by_ref().await.as_ref() {
+            Ok(res) => Ok(render_markdown::render_markdown(res)),
+            Err(e) => Err(e.clone()),
+        }
     });
     let (get_hide_suppl, set_hide_suppl) = signal(true);
     div().child((
@@ -251,7 +254,7 @@ fn Blog() -> impl IntoView {
                 .children(ToChildren::to_children(move || {
                     move || {
                         post_data.get().map(|res| match res {
-                            Some(md) => (
+                            Ok(Some(md)) => (
                                 div().class("post-header").child((
                                     span().class("post-title").child(format!(
                                         "let {} = |_| {{",
@@ -275,7 +278,8 @@ fn Blog() -> impl IntoView {
                                 "};",
                             )
                                 .into_any(),
-                            None => "panic!(\"500 parse error\")".into_any(),
+                            Ok(None) => "panic!(\"500 parse error\")".into_any(),
+                            Err(_) => "panic!(\"500 Failed to Fetch\")".into_any(),
                         })
                     }
                 }))

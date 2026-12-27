@@ -287,9 +287,28 @@ fn Blog() -> impl IntoView {
     ))
 }
 
+// TODO なんとかする
 #[component]
 fn ArticleList(count: Option<usize>) -> impl IntoView {
-    let post_list = LocalResource::new(list_posts);
+    let r_post_list = LocalResource::new(list_posts);
+    let post_list = LocalResource::new(move || async move {
+        match r_post_list.by_ref().await.as_ref() {
+            Ok(lis) => {
+                let mut res: Vec<(String, Option<String>)> = Vec::new();
+                for p in lis.iter().take(count.unwrap_or(usize::MAX)) {
+                    res.push((
+                        p.clone(),
+                        render_markdown::get_markdown(p.clone())
+                            .await
+                            .ok()
+                            .and_then(|s| parse_markdown::get_metadata(&s).title),
+                    ));
+                }
+                Ok(res)
+            }
+            Err(e) => Err(e.clone()),
+        }
+    });
     Suspense(
         SuspenseProps::builder()
             .fallback(|| "todo!(\"loading…\")")
@@ -300,8 +319,12 @@ fn ArticleList(count: Option<usize>) -> impl IntoView {
                             .child(
                                 posts
                                     .into_iter()
-                                    .take(count.unwrap_or(usize::MAX))
-                                    .map(|p| li().child(a().href(format!("/post/{p}")).child(p)))
+                                    .map(|(path, title)| {
+                                        li().child(
+                                            a().href(format!("/post/{path}"))
+                                                .child(title.unwrap_or(path)),
+                                        )
+                                    })
                                     .collect::<Vec<_>>(),
                             )
                             .into_any(),

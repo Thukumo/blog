@@ -83,9 +83,10 @@ pub async fn list_posts() -> Result<Vec<String>, ServerFnError> {
                 && entry.path().extension().and_then(|e| e.to_str()) == Some("md")
         })
         .filter_map(|file| {
-            let btime = file.metadata().ok()?.created().ok()?;
-            let path = file.into_path();
-            Some((path.strip_prefix(&root).ok()?.to_owned(), btime))
+            Some((
+                file.path().strip_prefix(&root).ok()?.to_owned(),
+                file.metadata().ok()?.created().ok()?,
+            ))
         })
         .collect::<Vec<_>>();
     res.sort_by_key(|f| Reverse(f.1));
